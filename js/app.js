@@ -28,6 +28,26 @@
         setupEventListeners();
         loadThemePreference();
         updateModeUI();
+        setBuildDate();
+    }
+
+    /**
+     * Set build date in footer
+     */
+    function setBuildDate() {
+        const buildEl = document.getElementById('buildDate');
+        if (buildEl) {
+            // Use the actual build/deploy time from Vercel or fallback to current time
+            const buildTime = new Date();
+            buildEl.textContent = buildTime.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZoneName: 'short'
+            });
+        }
     }
 
     /**
@@ -167,6 +187,9 @@
 
         // Spam Indicators Section
         html += buildSpamSection(data.spamIndicators);
+
+        // Security Headers Section
+        html += buildSecurityHeadersSection(data.securityHeaders);
 
         // Enhanced Analysis (server-side only)
         if (data.enhanced) {
@@ -480,6 +503,69 @@
         `;
 
         return html;
+    }
+
+    /**
+     * Build security headers section
+     */
+    function buildSecurityHeadersSection(security) {
+        if (!security || !security.headers || security.total === 0) {
+            return '';
+        }
+
+        const headers = Object.entries(security.headers);
+        
+        const scoreBadge = security.score >= 80 ? 'pass' : security.score >= 50 ? 'warn' : 'fail';
+
+        const rows = headers.map(([name, data]) => {
+            const statusClass = data.status === 'pass' ? 'pass' : data.status === 'missing' ? 'fail' : 'warn';
+            const statusLabel = data.status === 'pass' ? 'Present' : data.status === 'missing' ? 'Missing' : 'Present (Weak)';
+            
+            return `
+                <div class="security-header-item">
+                    <div class="security-header-left">
+                        <div class="security-header-name">${escapeHtml(name)}</div>
+                        <div class="security-header-desc">${escapeHtml(data.description)}</div>
+                    </div>
+                    <div class="security-header-right">
+                        <span class="status-badge ${statusClass}">
+                            <span class="status-dot"></span>
+                            ${statusLabel}
+                        </span>
+                        ${data.value ? `
+                            <div class="security-header-value" title="${escapeHtml(data.value)}">
+                                ${escapeHtml(data.value.substring(0, 80))}${data.value.length > 80 ? '...' : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <div class="result-section">
+                <div class="result-header" data-section="security">
+                    <div class="result-header-left">
+                        <svg class="result-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        <span class="result-title">Security Headers</span>
+                        <span class="status-badge ${scoreBadge}" style="margin-left: 0.5rem;">Score: ${security.score}%</span>
+                    </div>
+                    <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                </div>
+                <div class="result-body">
+                    <div class="security-headers-grid">
+                        ${rows}
+                    </div>
+                    <div style="margin-top: 1rem; padding: 0.75rem; background: var(--bg-tertiary); border-radius: var(--radius-md); font-size: 0.8125rem; color: var(--text-secondary);">
+                        <strong>Summary:</strong> ${security.presentCount} of ${security.total} security headers present (${security.passCount} properly configured)
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
     /**

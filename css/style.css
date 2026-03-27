@@ -939,6 +939,13 @@ body {
 .footer-text {
     font-size: 0.875rem;
     color: var(--text-tertiary);
+    margin: 0;
+}
+
+.footer-build-info {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    margin: 0.25rem 0 0 0;
 }
 
 .footer-links {
@@ -1058,5 +1065,80 @@ body {
     
     .copy-btn span {
         display: none;
+    }
+}
+
+/* Security Headers Section */
+.security-headers-grid {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.security-header-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    border-left: 3px solid var(--border-primary);
+}
+
+.security-header-item .status-badge.pass ~ .security-header-right {
+    border-left-color: var(--status-pass);
+}
+
+.security-header-item .status-badge.fail ~ .security-header-right {
+    border-left-color: var(--status-fail);
+}
+
+.security-header-item .status-badge.warn ~ .security-header-right {
+    border-left-color: var(--status-warn);
+}
+
+.security-header-left {
+    flex: 1;
+    min-width: 0;
+}
+
+.security-header-name {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.security-header-desc {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.security-header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    min-width: 200px;
+}
+
+.security-header-value {
+    font-size: 0.6875rem;
+    color: var(--text-tertiary);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .security-header-item {
+        flex-direction: column;
+    }
+    
+    .security-header-right {
+        align-items: flex-start;
+        width: 100%;
     }
 }

@@ -239,12 +239,13 @@ const ClientAnalyzer = {
      * Calculate delays between mail hops
      */
     calculateDelays(hops) {
-        // Hops are ordered newest to oldest, we need oldest to newest
-        const reversed = [...hops].reverse();
+        // Hops are currently ordered oldest to newest (from parsing order)
+        // We want to keep this order (first hop to last hop)
+        const ordered = [...hops];
 
-        for (let i = 1; i < reversed.length; i++) {
-            const current = reversed[i];
-            const previous = reversed[i - 1];
+        for (let i = 1; i < ordered.length; i++) {
+            const current = ordered[i];
+            const previous = ordered[i - 1];
 
             if (current.timestamp && previous.timestamp) {
                 const delayMs = current.timestamp - previous.timestamp;
@@ -252,7 +253,7 @@ const ClientAnalyzer = {
             }
         }
 
-        return hops; // Return original order (newest first)
+        return ordered; // Return oldest to newest (first to last)
     },
 
     /**
@@ -376,6 +377,101 @@ const ClientAnalyzer = {
     },
 
     /**
+     * Extract security headers
+     */
+    extractSecurityHeaders(headers) {
+        const security = {};
+
+        const securityHeaders = {
+            'strict-transport-security': {
+                name: 'Strict-Transport-Security (HSTS)',
+                description: 'Forces HTTPS connections',
+                good: 'max-age'
+            },
+            'content-security-policy': {
+                name: 'Content-Security-Policy (CSP)',
+                description: 'Prevents XSS and injection attacks',
+                good: 'default-src'
+            },
+            'x-content-type-options': {
+                name: 'X-Content-Type-Options',
+                description: 'Prevents MIME type sniffing',
+                good: 'nosniff'
+            },
+            'x-frame-options': {
+                name: 'X-Frame-Options',
+                description: 'Prevents clickjacking',
+                good: 'DENY'
+            },
+            'x-xss-protection': {
+                name: 'X-XSS-Protection',
+                description: 'Legacy XSS filter (deprecated)',
+                good: '1'
+            },
+            'referrer-policy': {
+                name: 'Referrer-Policy',
+                description: 'Controls referrer information',
+                good: 'strict-origin'
+            },
+            'permissions-policy': {
+                name: 'Permissions-Policy',
+                description: 'Controls browser features',
+                good: 'geolocation'
+            },
+            'arc-authentication-results': {
+                name: 'ARC-Authentication-Results',
+                description: 'Authenticated Received Chain',
+                good: 'pass'
+            },
+            'arc-message-signature': {
+                name: 'ARC-Message-Signature',
+                description: 'ARC message integrity',
+                good: 'd='
+            },
+            'arc-seal': {
+                name: 'ARC-Seal',
+                description: 'ARC chain seal',
+                good: 'd='
+            }
+        };
+
+        for (const [headerKey, config] of Object.entries(securityHeaders)) {
+            const value = headers[headerKey.toLowerCase()] || headers[headerKey];
+            if (value) {
+                const lowerValue = value.toLowerCase();
+                const hasGoodValue = config.good && lowerValue.includes(config.good.toLowerCase());
+                
+                security[config.name] = {
+                    present: true,
+                    value: value,
+                    status: hasGoodValue ? 'pass' : 'warn',
+                    description: config.description
+                };
+            } else {
+                security[config.name] = {
+                    present: false,
+                    value: null,
+                    status: 'missing',
+                    description: config.description
+                };
+            }
+        }
+
+        // Calculate overall score
+        const presentCount = Object.values(security).filter(s => s.present).length;
+        const passCount = Object.values(security).filter(s => s.status === 'pass').length;
+        const total = Object.keys(security).length;
+
+        return {
+            headers: security,
+            presentCount,
+            passCount,
+            total,
+            score: Math.round((passCount / total) * 100)
+        };
+    },
+
+    /**
      * Extract basic header info
      */
     extractBasicInfo(headers) {
@@ -424,6 +520,7 @@ const ClientAnalyzer = {
                     authentication: this.extractAuthentication(headers),
                     mailFlow: this.extractMailFlow(headers),
                     spamIndicators: this.extractSpamIndicators(headers),
+                    securityHeaders: this.extractSecurityHeaders(headers),
                     rawHeaders: headers,
                     metadata: {
                         totalHeaders: Object.keys(headers).length,
