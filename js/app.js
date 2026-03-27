@@ -52,8 +52,10 @@
         // Keyboard shortcuts
         document.addEventListener('keydown', handleKeyboard);
 
-        // Auto-resize textarea
-        elements.headersInput.addEventListener('input', autoResize);
+        // Show/hide clear button on input (no auto-resize - fixed height)
+        elements.headersInput.addEventListener('input', () => {
+            elements.clearBtn.style.opacity = elements.headersInput.value ? '1' : '0';
+        });
     }
 
     /**
@@ -81,17 +83,7 @@
         elements.headersInput.focus();
     }
 
-    /**
-     * Auto-resize textarea
-     */
-    function autoResize() {
-        const textarea = elements.headersInput;
-        textarea.style.height = 'auto';
-        textarea.style.height = Math.max(200, textarea.scrollHeight) + 'px';
-        
-        // Show/hide clear button
-        elements.clearBtn.style.opacity = textarea.value ? '1' : '0';
-    }
+    // Removed autoResize - textarea now has fixed height
 
     /**
      * Handle mode toggle change

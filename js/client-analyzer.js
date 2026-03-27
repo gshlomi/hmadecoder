@@ -10,6 +10,7 @@ const ClientAnalyzer = {
     parse(headersText) {
         const lines = headersText.split(/\r?\n/);
         const headers = {};
+        const receivedHeaders = []; // Special handling for Received headers
         let currentKey = null;
         let currentValue = [];
 
@@ -21,7 +22,13 @@ const ClientAnalyzer = {
             } else {
                 // Save previous header
                 if (currentKey) {
-                    headers[currentKey] = currentValue.join(' ').trim();
+                    const value = currentValue.join(' ').trim();
+                    // Special handling for Received headers (collect all)
+                    if (currentKey === 'received') {
+                        receivedHeaders.push(value);
+                    } else {
+                        headers[currentKey] = value;
+                    }
                 }
                 
                 // Parse new header
@@ -38,7 +45,17 @@ const ClientAnalyzer = {
         
         // Save last header
         if (currentKey) {
-            headers[currentKey] = currentValue.join(' ').trim();
+            const value = currentValue.join(' ').trim();
+            if (currentKey === 'received') {
+                receivedHeaders.push(value);
+            } else {
+                headers[currentKey] = value;
+            }
+        }
+
+        // Store collected Received headers
+        if (receivedHeaders.length > 0) {
+            headers._received = receivedHeaders;
         }
 
         return headers;
@@ -111,15 +128,8 @@ const ClientAnalyzer = {
      * Extract mail flow (hop-by-hop) from Received headers
      */
     extractMailFlow(headers) {
+        const rawReceived = headers._received || [];
         const receivedHeaders = [];
-        const rawReceived = [];
-
-        // Collect all Received headers (in order: oldest first, newest last)
-        for (const [key, value] of Object.entries(headers)) {
-            if (key.toLowerCase() === 'received') {
-                rawReceived.push(value);
-            }
-        }
 
         // Parse each Received header
         for (let i = 0; i < rawReceived.length; i++) {

@@ -239,7 +239,7 @@ body {
 
 .headers-textarea {
     width: 100%;
-    min-height: 200px;
+    height: 300px;
     padding: 1.25rem;
     padding-right: 3rem;
     background: var(--bg-secondary);
